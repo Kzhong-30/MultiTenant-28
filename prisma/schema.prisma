@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Tenant {
+  id           String          @id @default(cuid())
+  name         String
+  subdomain    String          @unique
+  plan         String          @default("free")
+  quota        String
+  createdAt    DateTime        @default(now())
+  users        User[]
+  apiCallLogs  ApiCallLog[]
+  storageFiles StorageFile[]
+  payments     PaymentRecord[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  tenantId  String
+  email     String
+  password  String
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+}
+
+model ApiCallLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  endpoint  String
+  method    String
+  status    Int
+  duration  Int
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+model StorageFile {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  path      String
+  sizeBytes Int
+  mimeType  String
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+model PaymentRecord {
+  id              String   @id @default(cuid())
+  tenantId        String
+  amount          Float
+  currency        String   @default("USD")
+  plan            String
+  status          String
+  transactionId   String   @unique
+  failureReason   String?
+  paidAt          DateTime?
+  createdAt       DateTime @default(now())
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
